@@ -52,7 +52,7 @@
   .auth-form { padding: var(--s-6) var(--s-5); }
 }
 
-/* Test accounts panel (login page, DEMO_MODE only) */
+/* Test accounts panel (login page, demo deployments only) */
 .testbox { display: flex; flex-direction: column; gap: 10px; margin-top: var(--s-2); padding: 14px; border-radius: 16px; background: var(--chip); border: 1px solid var(--line); }
 .pw-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 8px; border-radius: 8px; background: #fff; border: 1px solid var(--line-2); cursor: pointer; color: var(--ink); }
 .pw-chip:hover { border-color: var(--ink); }

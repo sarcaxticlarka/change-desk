@@ -43,7 +43,7 @@ export function LoginPage() {
 
   if (me) return <Navigate to="/app" replace />;
 
-  /** One-click sign-in with a seeded test account (DEMO_MODE only). */
+  /** One-click sign-in with a seeded test account (demo deployments only). */
   const quickLogin = async (a: DemoAccount) => {
     if (!demoPassword) { setEmail(a.email); return; }
     setQuick(a.email);
@@ -129,7 +129,7 @@ export function LoginPage() {
               ))}
             </div>
           ))}
-          <span className="faint" style={{ fontSize: 11.5 }}>Shown only in demo mode. The server refuses to start in production with demo mode on.</span>
+          <span className="faint" style={{ fontSize: 11.5 }}>Fictional demo data. Each organisation only sees its own projects.</span>
         </div>
       )}
     </AuthLayout>

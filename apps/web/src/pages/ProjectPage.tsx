@@ -76,15 +76,24 @@ export function ProjectPage() {
               <CheckCircle2 /> {p.currentFacts.length} approved values
             </span>
           </div>
-          <div className="row" style={{ marginTop: 6 }}>
+          <div className="row-wrap" style={{ marginTop: 6, gap: 12, alignItems: "center" }}>
             {can("comparison:run") && (
               <button className="btn btn-accent" disabled={vs.length < 2 || running} onClick={runComparison} title={vs.length < 2 ? "Upload at least two versions" : undefined}>
                 {running ? <span className="spinner" /> : <Sparkles />} Compare latest versions with AI
               </button>
             )}
-            {vs.length >= 2 && (
+            {vs.length >= 2 ? (
               <span className="faint" style={{ fontSize: 12.5 }}>
                 v{vs[1].versionNumber} → v{vs[0].versionNumber}
+              </span>
+            ) : (
+              <span className="muted" style={{ fontSize: 13 }}>
+                {vs.length === 0
+                  ? "No versions yet."
+                  : "Only one version so far — AI compares an old and a new version."}{" "}
+                {can("document:upload")
+                  ? <b style={{ fontWeight: 500 }}>Upload or type the revised brief below to create v{vs.length + 1}.</b>
+                  : "A designer needs to add the revised brief first."}
               </span>
             )}
           </div>

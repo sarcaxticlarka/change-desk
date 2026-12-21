@@ -27,6 +27,14 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === "true"),
+  /**
+   * Lists the seeded test accounts and their shared password on the login page, also in
+   * production. Only for demo deployments that hold fictional data — leave unset otherwise.
+   */
+  PUBLIC_TEST_ACCOUNTS: z
+    .string()
+    .optional()
+    .transform((v) => v === "true"),
   /** Directory of the built web app; served by the API in production. */
   WEB_DIST_DIR: z.string().optional(),
 });

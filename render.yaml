@@ -26,3 +26,7 @@ services:
       # Creates the Alpha/Beta demo orgs and accounts on first boot (idempotent; never resets data).
       - key: SEED_ON_BOOT
         value: "true"
+      # Shows the fictional test accounts and their password on the login page (demo deployment).
+      # Remove for a real deployment.
+      - key: PUBLIC_TEST_ACCOUNTS
+        value: "true"

@@ -84,12 +84,14 @@ authRouter.get("/me", authenticate, async (req, res) => {
 });
 
 /**
- * DEMO_MODE only (the server refuses to start with DEMO_MODE in production):
- * lists the seeded test accounts from config/organizations/*.json and the shared
- * seed password so testers can sign in in one click. Self-registered users are never listed.
+ * Lists the seeded test accounts from config/organizations/*.json and the shared seed
+ * password so testers can sign in in one click. Self-registered users are never listed.
+ *  - DEMO_MODE (local only; refused in production): accounts + password + invite codes.
+ *  - PUBLIC_TEST_ACCOUNTS (explicit opt-in for a demo deployment): accounts + password,
+ *    but never invite codes, so strangers cannot add themselves to an organisation.
  */
 authRouter.get("/demo-accounts", async (_req, res) => {
-  if (!env.DEMO_MODE) return res.json({ accounts: [], invites: [], password: null });
+  if (!env.DEMO_MODE && !env.PUBLIC_TEST_ACCOUNTS) return res.json({ accounts: [], invites: [], password: null });
   const seeded = demoEmails();
   const users = await prisma.user.findMany({
     where: { email: { in: seeded } },
@@ -99,7 +101,7 @@ authRouter.get("/demo-accounts", async (_req, res) => {
   const orgs = await prisma.organization.findMany({ where: { slug: { in: [...new Set(users.map((u) => u.org.slug))] } }, select: { name: true, inviteCode: true } });
   res.json({
     accounts: users.map((u) => ({ email: u.email, name: u.name, role: u.role, org: u.org.name })),
-    invites: orgs.map((o) => ({ org: o.name, code: o.inviteCode })),
+    invites: env.DEMO_MODE ? orgs.map((o) => ({ org: o.name, code: o.inviteCode })) : [],
     password: env.SEED_DEFAULT_PASSWORD || null,
   });
 });

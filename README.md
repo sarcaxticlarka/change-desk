@@ -170,8 +170,13 @@ open http://localhost:8080
 ## Test accounts
 
 All accounts use one password: the value of `SEED_DEFAULT_PASSWORD` (never committed — share it separately).
-Locally (`DEMO_MODE=true`) the login page lists them with a one-click **Log in** button. In production the list is
-hidden and the server refuses to start with demo mode on.
+The login page lists them with a one-click **Log in** button locally (`DEMO_MODE=true`) and on the demo deployment
+(`PUBLIC_TEST_ACCOUNTS=true` in `render.yaml`). Without either flag the list is hidden.
+
+**Try the workflow:** sign in as Alpha Designer → open Cedar Heights → upload `sample-data/alpha-project-a-v1.txt`,
+then `alpha-project-a-v2.txt` (or type the changes in **Write or edit**) → **Compare latest versions with AI** →
+sign in as Alpha Reviewer → **Pending review** → approve/reject → sign in as Alpha Marketing or Sales → **Alerts**.
+A comparison always needs two versions of the same project.
 
 | Account | Email | Role |
 | --- | --- | --- |
@@ -262,7 +267,8 @@ variable is missing or invalid.
 | `AI_MAX_INPUT_CHARS` | | Max characters per document sent to the AI (cost guard) |
 | `SEED_DEFAULT_PASSWORD` | ✔ to seed | Password for seeded test accounts |
 | `SEED_ON_BOOT` | | `true` seeds on every production start (idempotent) |
-| `DEMO_MODE` | | `true` shows test accounts on the login page; refused in production |
+| `DEMO_MODE` | | Local only: test accounts + invite codes on the login/sign-up pages; refused in production |
+| `PUBLIC_TEST_ACCOUNTS` | | `true` lists the fictional test accounts and their password on the login page in a demo deployment (invite codes stay hidden). Remove for real use. |
 
 ## Tests
 
