@@ -328,12 +328,16 @@ export function LandingPage() {
           </div>
           <div className="faq-list">
             {FAQ.map(([q, a], i) => (
-              <div key={q} className={`fq reveal ${faq === i ? "open" : ""}`} style={v({ "--d": `${i * 60}ms` })}>
-                <button onClick={() => setFaq(faq === i ? -1 : i)} aria-expanded={faq === i}>
-                  <span>{q}</span>
-                  <span className="fq-ic"><Plus size={16} /></span>
-                </button>
-                <div className="fq-a"><p>{a}</p></div>
+              // The scroll-reveal wrapper never re-renders its className, so the "in" class it gets
+              // on scroll is not wiped when an item opens (that made the open item invisible).
+              <div key={q} className="reveal" style={v({ "--d": `${i * 60}ms` })}>
+                <div className={`fq${faq === i ? " open" : ""}`}>
+                  <button onClick={() => setFaq(faq === i ? -1 : i)} aria-expanded={faq === i}>
+                    <span>{q}</span>
+                    <span className="fq-ic"><Plus size={16} /></span>
+                  </button>
+                  <div className="fq-a"><p>{a}</p></div>
+                </div>
               </div>
             ))}
           </div>
