@@ -17,10 +17,10 @@ A new organisation is one JSON file, not a code change.
 | --- | --- |
 | Frontend | React 19, Vite, TypeScript, React Router (`apps/web`) |
 | Backend | Node.js 20+, Express 5, TypeScript, Prisma, zod (`apps/api`) |
-| Database | PostgreSQL in production · SQLite for local development (same schema, migrations for both) |
+| Database | PostgreSQL (Neon) in production · SQLite or Neon for local development (same schema, migrations for both) |
 | AI | Any OpenAI-compatible Chat Completions API (Groq, OpenAI, Azure OpenAI) — called from the server only |
 | Tests | Vitest + Supertest (41 tests) and a 50-check end-to-end audit script |
-| Deploy | One Docker image (the API also serves the web app) + managed PostgreSQL — `render.yaml` included |
+| Deploy | One Docker image on Render (the API also serves the web app) + Neon PostgreSQL — `render.yaml` included |
 
 **Docs:** [High-level design](docs/01-HLD.md) · [Low-level design](docs/02-LLD.md) · [Security](docs/03-SECURITY.md) ·
 [Demo script](docs/04-DEMO-SCRIPT.md) · [QA audit](docs/05-QA-AUDIT.md) ·
@@ -34,7 +34,7 @@ A new organisation is one JSON file, not a code change.
 2. [Architecture](#architecture)
 3. [Run it locally](#run-it-locally)
 4. [Test accounts](#test-accounts)
-5. [Deploy to the cloud (Render)](#deploy-to-the-cloud-render)
+5. [Deploy to the cloud (Render + Neon)](#deploy-to-the-cloud-render--neon)
 6. [Environment variables](#environment-variables)
 7. [Tests](#tests)
 8. [Project structure](#project-structure)
@@ -97,7 +97,7 @@ A new organisation is one JSON file, not a code change.
  │             history + current values + department alerts + audit        │
  └───────────────────────────────┬─────────────────────────────────────────┘
                                  ▼ Prisma
-                     PostgreSQL (prod) / SQLite (dev)
+                 PostgreSQL on Neon (prod) / SQLite (dev)
 ```
 
 Main tables: `Organization`, `User`, `Session`, `Project`, `DocumentVersion`, `Comparison`, `ChangeItem`,
@@ -186,39 +186,58 @@ hidden and the server refuses to start with demo mode on.
 
 Accounts come from [`config/organizations/`](config/organizations/).
 
-## Deploy to the cloud (Render)
+## Deploy to the cloud (Render + Neon)
 
-The repository contains a Render Blueprint ([`render.yaml`](render.yaml)) that creates a managed PostgreSQL database
-and one Docker web service. The web app and API share one URL, so no CORS setup is needed.
+The app runs as one Docker web service on [Render](https://render.com) (the API also serves the web app, so there is
+no CORS to configure) and stores its data in a [Neon](https://neon.tech) PostgreSQL database. The Render Blueprint
+([`render.yaml`](render.yaml)) describes the service.
 
-1. **Push this repository to GitHub.**
-2. **Create a Render account** at [render.com](https://render.com) and sign in with GitHub.
-3. **New → Blueprint**, pick this repository, and click **Apply**. Render reads `render.yaml` and creates:
-   - `changedesk-db` (PostgreSQL)
-   - `project-change-desk` (Docker web service, health check `/api/health`)
-4. When asked for the secret values (or later under the service's **Environment** tab), set:
+### 1. Create the database on Neon
+
+1. Sign in at [console.neon.tech](https://console.neon.tech) and click **New Project** (region: **AWS US East 2 (Ohio)**,
+   which matches `region: ohio` in `render.yaml`).
+2. Click **Connect**, choose the `neondb` database and turn **Connection pooling off**.
+3. Copy the connection string and adjust it:
+   - the host must **not** contain `-pooler` (migrations need a direct connection),
+   - remove `&channel_binding=require` if present,
+   - add `&connect_timeout=15` (Neon's free plan pauses when idle; this gives it time to wake up).
+
+   ```
+   postgresql://USER:PASSWORD@ep-xxxx.us-east-2.aws.neon.tech/neondb?sslmode=require&connect_timeout=15
+   ```
+
+You don't create any tables: the app applies its migrations on every start.
+
+### 2. Create the web service on Render
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint**, pick this repository and click **Apply**.
+3. Enter the three secret values when asked (or later under the service's **Environment** tab):
+   - `DATABASE_URL` — the Neon connection string from step 1
    - `AI_API_KEY` — your Groq API key
    - `SEED_DEFAULT_PASSWORD` — the password for the test accounts (min 8 characters)
 
-   `DATABASE_URL`, `JWT_SECRET` (auto-generated), `AI_BASE_URL`, `AI_MODEL` and `SEED_ON_BOOT=true` are already
-   filled in by the blueprint.
-5. **Wait for the first deploy** (≈ 5–10 minutes). On every start the container:
+   `JWT_SECRET` (auto-generated), `AI_BASE_URL`, `AI_MODEL` and `SEED_ON_BOOT=true` come from the blueprint.
+4. Wait for the first deploy (≈ 5–10 minutes). On every start the container:
    1. applies database migrations (`prisma migrate deploy`),
    2. seeds Alpha and Beta if `SEED_ON_BOOT=true` (adds what is missing, never deletes data),
    3. starts the server.
 
-   The logs should show `No pending migrations` / `seeded Alpha Developments` / `API listening`.
-6. **Open** `https://<your-service>.onrender.com`, check `https://<your-service>.onrender.com/api/health` returns
-   `{"status":"ok","db":"ok","ai":"configured"}`, and sign in with a test account.
+   The logs should show `migrations` / `seeded Alpha Developments` / `API listening`.
+5. Open `https://<your-service>.onrender.com/api/health` — it should return
+   `{"status":"ok","db":"ok","ai":"configured"}` — then sign in with a test account.
 
-Notes:
-- **Free plan:** the service sleeps after ~15 minutes idle (first request then takes ~30–60 s) and the free
-  database expires after 30 days. Open the app a few minutes before a demo.
-- **Updates:** every push to `main` redeploys automatically.
+### Notes
+
+- **Free plans:** the Render service sleeps after ~15 minutes idle (first request then takes ~30–60 s) and the Neon
+  database pauses after a few idle minutes (wakes in about a second). Open the app a few minutes before a demo.
+- **Updates:** every push to `main` redeploys automatically; new migrations are applied on start.
+- **Local development against Neon:** put the same `DATABASE_URL` in `apps/api/.env` with `DB_PROVIDER=postgresql`,
+  then run `npm run db:setup -w apps/api && npm run seed -w apps/api`. `npm test` always uses its own throwaway SQLite
+  file and switches the Prisma client back to your `.env` provider when it finishes.
 - **Invite codes** for sign-up are shown to Reviewers/Admins on the **Organisation** page.
-- **Other clouds:** the same image runs on AWS App Runner/ECS + RDS, Azure Container Apps + Azure Database for
-  PostgreSQL, or Google Cloud Run + Cloud SQL. Set the same environment variables and use
-  `npm run start:prod` as the start command (the Dockerfile already does).
+- **Other clouds:** the same image runs on AWS App Runner/ECS, Azure Container Apps or Google Cloud Run, with Neon or
+  any managed PostgreSQL. Set the same environment variables; the Dockerfile already uses `npm run start:prod`.
 - **Separate frontend host (e.g. Vercel):** not needed. If you do split them, proxy `/api/*` to the backend with a
   rewrite so the browser stays on one origin — the session cookie is `SameSite=Strict`.
 
@@ -233,7 +252,7 @@ variable is missing or invalid.
 | `PORT` | | API port (default 4000; Docker 8080) |
 | `CORS_ORIGINS` | | Allowed browser origins in development (Vite dev server) |
 | `DB_PROVIDER` | ✔ | `sqlite` or `postgresql` |
-| `DATABASE_URL` | ✔ | `file:../dev.db` or a PostgreSQL connection string |
+| `DATABASE_URL` | ✔ | `file:../dev.db` or a PostgreSQL connection string (Neon: direct, non-pooled) |
 | `JWT_SECRET` | ✔ | ≥ 32 characters; signs the session cookie |
 | `SESSION_TTL_HOURS` | | Session lifetime (default 8) |
 | `AI_API_KEY` | ✔ for AI | Provider key — server-side only |

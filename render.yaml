@@ -1,19 +1,18 @@
-# One-click deploy on Render (managed PostgreSQL + Docker web service).
-# Secrets (AI_API_KEY, SEED_DEFAULT_PASSWORD) are set in the Render dashboard, never here.
-databases:
-  - name: changedesk-db
-    plan: free
-    databaseName: changedesk
-
+# One-click deploy on Render: a Docker web service backed by a Neon PostgreSQL database.
+# Secrets (DATABASE_URL, AI_API_KEY, SEED_DEFAULT_PASSWORD) are entered in the Render dashboard, never here.
 services:
   - type: web
     name: project-change-desk
     runtime: docker
     plan: free
+    # Same AWS region as the Neon database (us-east-2) to keep queries fast.
+    region: ohio
     healthCheckPath: /api/health
     envVars:
+      # Neon *direct* connection string (host without "-pooler"), e.g.
+      # postgresql://USER:PASSWORD@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require&connect_timeout=15
       - key: DATABASE_URL
-        fromDatabase: { name: changedesk-db, property: connectionString }
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: AI_BASE_URL

@@ -103,7 +103,7 @@ get a dedicated database via a per-tenant `DATABASE_URL` without code changes.
 
 Single Docker image (API + built UI) on any container platform —
 **AWS App Runner / ECS Fargate, Azure Container Apps, Google Cloud Run, or Render** —
-plus managed PostgreSQL (RDS / Azure Database / Cloud SQL / Render Postgres).
+plus managed PostgreSQL (Neon — used for this deployment — or RDS / Azure Database / Cloud SQL).
 Secrets in the platform's secret store (AWS Secrets Manager, Azure Key Vault,
 GCP Secret Manager) injected as environment variables. Migrations run on start
 (`prisma migrate deploy`). Health check: `GET /api/health`.
