@@ -1,6 +1,6 @@
 import type { Department } from "../domain/rbac.js";
 
-export const PROMPT_VERSION = "change-summary/v2";
+export const PROMPT_VERSION = "change-summary/v3";
 
 /**
  * The model is told to quote evidence verbatim. We do not trust it: every quote
@@ -23,6 +23,9 @@ export function buildChangeSummaryPrompt(input: {
     "3. impacts: list affected departments, chosen ONLY from: " + input.departments.join(", ") + ".",
     "   Department guide: DESIGN = drawings, specs, materials; MARKETING = brochures, renders, website, launch messaging;",
     "   SALES = price lists, customer commitments, sales timelines, inventory; LEGAL = contracts, approvals; CONSTRUCTION = site works, procurement.",
+    "   List EVERY department the change affects, not just the most obvious one. Anything buyers see or are told about",
+    "   (facade and materials, areas and sizes, amenities, dates and timelines, unit mix, prices) also affects MARKETING",
+    "   and/or SALES when they are in the list: a missed alert means a wrong brochure or a wrong promise to a buyer.",
     "   Set inferred=true when the impact is your judgement rather than stated in the text, and give a one-line reason.",
     "4. confidence: HIGH when the change is explicit, MEDIUM when wording is ambiguous, LOW when you are unsure.",
     "5. suggestedAction: one short imperative sentence (max 20 words).",
