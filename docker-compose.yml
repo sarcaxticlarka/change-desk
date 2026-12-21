@@ -1,0 +1,33 @@
+# Production-like local stack: PostgreSQL + the app (API serves the built web UI).
+#   cp .env.example .env   # then fill JWT_SECRET, AI_API_KEY, SEED_DEFAULT_PASSWORD
+#   docker compose up --build -d
+#   docker compose exec app npm run seed:prod
+#   open http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: changedesk
+      POSTGRES_PASSWORD: changedesk
+      POSTGRES_DB: changedesk
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U changedesk"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8080:8080"]
+    env_file: .env
+    environment:
+      DB_PROVIDER: postgresql
+      DATABASE_URL: postgresql://changedesk:changedesk@db:5432/changedesk
+      NODE_ENV: production
+      DEMO_MODE: "false"
+      PORT: "8080"
+
+volumes:
+  pgdata:

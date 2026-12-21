@@ -1,0 +1,64 @@
+{
+  "slug": "alpha",
+  "name": "Alpha Developments",
+  "branding": {
+    "displayName": "Alpha Developments",
+    "logoText": "A",
+    "accentColor": "#3D5AFE",
+    "heroImage": "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1600&q=80"
+  },
+  "departments": [
+    "DESIGN",
+    "MARKETING",
+    "SALES"
+  ],
+  "approval": {
+    "requireCommentOnReject": true,
+    "requireCommentOnApprove": false,
+    "requireCommentForUnverified": true,
+    "allowSelfApproval": false
+  },
+  "ai": {
+    "dailyComparisonLimit": 40
+  },
+  "users": [
+    {
+      "email": "designer@alpha.example",
+      "name": "Alpha Designer",
+      "role": "DESIGNER",
+      "department": "DESIGN"
+    },
+    {
+      "email": "reviewer@alpha.example",
+      "name": "Alpha Reviewer",
+      "role": "REVIEWER",
+      "department": "DESIGN"
+    },
+    {
+      "email": "marketing@alpha.example",
+      "name": "Alpha Marketing",
+      "role": "MARKETING",
+      "department": "MARKETING"
+    },
+    {
+      "email": "sales@alpha.example",
+      "name": "Alpha Sales",
+      "role": "SALES",
+      "department": "SALES"
+    },
+    {
+      "email": "admin@alpha.example",
+      "name": "Alpha Admin",
+      "role": "ADMIN",
+      "department": "DESIGN"
+    }
+  ],
+  "projects": [
+    {
+      "code": "PRJ-A",
+      "name": "Cedar Heights",
+      "location": "Fictional City, North",
+      "coverImage": "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1200&q=80"
+    }
+  ]
+}

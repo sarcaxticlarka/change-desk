@@ -1,0 +1,58 @@
+{
+  "slug": "beta",
+  "name": "Beta Estates",
+  "branding": {
+    "displayName": "Beta Estates",
+    "logoText": "B",
+    "accentColor": "#0F9D74",
+    "heroImage": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=80"
+  },
+  "departments": [
+    "DESIGN",
+    "MARKETING",
+    "SALES"
+  ],
+  "approval": {
+    "requireCommentOnReject": true,
+    "requireCommentOnApprove": true,
+    "requireCommentForUnverified": true,
+    "allowSelfApproval": false
+  },
+  "ai": {
+    "dailyComparisonLimit": 20
+  },
+  "users": [
+    {
+      "email": "reviewer@beta.example",
+      "name": "Beta Reviewer",
+      "role": "REVIEWER",
+      "department": "DESIGN"
+    },
+    {
+      "email": "designer@beta.example",
+      "name": "Beta Designer",
+      "role": "DESIGNER",
+      "department": "DESIGN"
+    },
+    {
+      "email": "marketing@beta.example",
+      "name": "Beta Marketing",
+      "role": "MARKETING",
+      "department": "MARKETING"
+    }
+  ],
+  "projects": [
+    {
+      "code": "PRJ-B",
+      "name": "Maple Court",
+      "location": "Fictional City, South",
+      "coverImage": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80",
+      "seedDocuments": [
+        {
+          "file": "sample-data/beta-project-b-v1.txt",
+          "uploadedBy": "designer@beta.example"
+        }
+      ]
+    }
+  ]
+}

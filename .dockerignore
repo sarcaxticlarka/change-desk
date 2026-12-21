@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+**/.env
+**/*.db
+apps/api/prisma/active
+.git
+.claude

@@ -1,0 +1,278 @@
+// Canonical data model. `scripts/prepare-schema.mjs` copies this file to
+// prisma/active/ with the provider taken from DB_PROVIDER (postgresql | sqlite),
+// so one model serves both the local SQLite demo and cloud PostgreSQL.
+//
+// Portability rules: enums are stored as String (validated in code), JSON as
+// String. Every tenant-owned table carries `orgId` and is indexed by it.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  slug       String   @unique
+  name       String
+  /// Shared with teammates so they can self-register into this org (see /signup)
+  inviteCode String?  @unique
+  /// JSON: branding, departments, approval rules, AI limits (see config/organizations)
+  settings  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users       User[]
+  projects    Project[]
+  documents   DocumentVersion[]
+  comparisons Comparison[]
+  changes     ChangeItem[]
+  decisions   ReviewDecision[]
+  alerts      Alert[]
+  facts       ProjectFact[]
+  auditLogs   AuditLog[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  orgId        String
+  email        String   @unique
+  name         String
+  passwordHash String
+  /// DESIGNER | REVIEWER | MARKETING | SALES | ADMIN
+  role         String
+  /// DESIGN | MARKETING | SALES | LEGAL | CONSTRUCTION
+  department   String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  org         Organization      @relation(fields: [orgId], references: [id])
+  uploads     DocumentVersion[]
+  comparisons Comparison[]
+  decisions   ReviewDecision[]
+  alertReads  AlertRead[]
+  sessions    Session[]
+
+  @@index([orgId])
+}
+
+/// One row per login. Logout revokes the row, so a copied cookie stops working
+/// immediately instead of living until the JWT expires.
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Project {
+  id         String   @id @default(cuid())
+  orgId      String
+  code       String
+  name       String
+  location   String?
+  coverImage String?
+  createdAt  DateTime @default(now())
+
+  org         Organization      @relation(fields: [orgId], references: [id])
+  documents   DocumentVersion[]
+  comparisons Comparison[]
+  changes     ChangeItem[]
+  facts       ProjectFact[]
+  alerts      Alert[]
+
+  @@unique([orgId, code])
+  @@index([orgId])
+}
+
+/// Immutable: a new upload always creates a new row with versionNumber + 1.
+model DocumentVersion {
+  id            String   @id @default(cuid())
+  orgId         String
+  projectId     String
+  versionNumber Int
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  /// Extracted plain text (original TXT content, or text layer of the PDF)
+  content       String
+  /// sha256 of content — blocks duplicate uploads
+  contentHash   String
+  uploadedById  String
+  createdAt     DateTime @default(now())
+
+  org        Organization @relation(fields: [orgId], references: [id])
+  project    Project      @relation(fields: [projectId], references: [id])
+  uploadedBy User         @relation(fields: [uploadedById], references: [id])
+
+  baseOf   Comparison[] @relation("BaseVersion")
+  targetOf Comparison[] @relation("TargetVersion")
+
+  @@unique([projectId, versionNumber])
+  @@index([orgId, projectId])
+}
+
+/// One AI run comparing two versions. Survives failures so it can be retried.
+model Comparison {
+  id               String    @id @default(cuid())
+  orgId            String
+  projectId        String
+  baseVersionId    String
+  targetVersionId  String
+  /// PENDING | PROCESSING | COMPLETED | FAILED
+  status           String    @default("PENDING")
+  /// AI_TIMEOUT | AI_UNAVAILABLE | AI_INVALID_RESPONSE | AI_NOT_CONFIGURED | INTERRUPTED
+  errorCode        String?
+  errorMessage     String?
+  attempts         Int       @default(0)
+  model            String?
+  promptTokens     Int?
+  completionTokens Int?
+  latencyMs        Int?
+  /// JSON: fields the AI confirmed are identical in both versions, each with a verified quote.
+  unchanged        String?
+  createdById      String
+  createdAt        DateTime  @default(now())
+  completedAt      DateTime?
+
+  org           Organization    @relation(fields: [orgId], references: [id])
+  project       Project         @relation(fields: [projectId], references: [id])
+  baseVersion   DocumentVersion @relation("BaseVersion", fields: [baseVersionId], references: [id])
+  targetVersion DocumentVersion @relation("TargetVersion", fields: [targetVersionId], references: [id])
+  createdBy     User            @relation(fields: [createdById], references: [id])
+  changes       ChangeItem[]
+
+  @@index([orgId, projectId])
+  @@index([orgId, status])
+}
+
+/// A single AI-detected change awaiting (or past) human review.
+model ChangeItem {
+  id               String   @id @default(cuid())
+  orgId            String
+  projectId        String
+  comparisonId     String
+  field            String
+  /// Lower-cased field name, used as the key for ProjectFact
+  fieldKey         String
+  oldValue         String?
+  newValue         String?
+  evidenceOld      String?
+  evidenceNew      String?
+  /// JSON array: [{ department, inferred, reason }]
+  impacts          String
+  suggestedAction  String
+  /// HIGH | MEDIUM | LOW
+  confidence       String
+  /// VERIFIED (quotes found in both documents) | UNVERIFIED (possible hallucination)
+  verification     String
+  verificationNote String?
+  /// PENDING | APPROVED | REJECTED
+  status           String   @default("PENDING")
+  createdAt        DateTime @default(now())
+  decidedAt        DateTime?
+
+  org        Organization     @relation(fields: [orgId], references: [id])
+  project    Project          @relation(fields: [projectId], references: [id])
+  comparison Comparison       @relation(fields: [comparisonId], references: [id])
+  decisions  ReviewDecision[]
+  alerts     Alert[]
+  facts      ProjectFact[]
+
+  @@index([orgId, status])
+  @@index([orgId, projectId])
+}
+
+/// Append-only decision history.
+model ReviewDecision {
+  id           String   @id @default(cuid())
+  orgId        String
+  changeItemId String
+  reviewerId   String
+  /// APPROVED | REJECTED
+  decision     String
+  comment      String?
+  createdAt    DateTime @default(now())
+
+  org        Organization @relation(fields: [orgId], references: [id])
+  changeItem ChangeItem   @relation(fields: [changeItemId], references: [id])
+  reviewer   User         @relation(fields: [reviewerId], references: [id])
+
+  @@index([orgId, changeItemId])
+}
+
+/// The current, approved value of a project attribute. Only approvals write here.
+model ProjectFact {
+  id                 String   @id @default(cuid())
+  orgId              String
+  projectId          String
+  fieldKey           String
+  field              String
+  value              String?
+  sourceChangeItemId String
+  updatedAt          DateTime @updatedAt
+
+  org          Organization @relation(fields: [orgId], references: [id])
+  project      Project      @relation(fields: [projectId], references: [id])
+  sourceChange ChangeItem   @relation(fields: [sourceChangeItemId], references: [id])
+
+  @@unique([projectId, fieldKey])
+  @@index([orgId])
+}
+
+/// In-app alert for a department, created when a change is approved.
+model Alert {
+  id           String   @id @default(cuid())
+  orgId        String
+  projectId    String
+  changeItemId String
+  department   String
+  title        String
+  body         String
+  inferred     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  org        Organization @relation(fields: [orgId], references: [id])
+  project    Project      @relation(fields: [projectId], references: [id])
+  changeItem ChangeItem   @relation(fields: [changeItemId], references: [id])
+  reads      AlertRead[]
+
+  @@index([orgId, department])
+}
+
+model AlertRead {
+  alertId String
+  userId  String
+  readAt  DateTime @default(now())
+
+  alert Alert @relation(fields: [alertId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@id([alertId, userId])
+}
+
+/// Append-only security/audit trail (logins, denials, uploads, decisions).
+model AuditLog {
+  id         String   @id @default(cuid())
+  orgId      String?
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  /// JSON
+  metadata   String?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  org Organization? @relation(fields: [orgId], references: [id])
+
+  @@index([orgId, createdAt])
+}

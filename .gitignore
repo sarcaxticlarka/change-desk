@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.db-journal
+apps/api/prisma/sqlite/schema.prisma
+apps/api/prisma/active/
+
+# QA audit output
+apps/api/scripts/qa-audit-results.json
+apps/api/scripts/.qa-state.json
+
+# Local editor/agent settings
+.claude/
